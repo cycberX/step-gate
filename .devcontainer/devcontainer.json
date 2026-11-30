@@ -1,0 +1,26 @@
+{
+  "name": "Flutter Android Codespace",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "17",
+      "installGradle": false
+    }
+  },
+  "postCreateCommand": "mkdir -p $HOME/android-sdk/cmdline-tools && curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip && unzip -q /tmp/cmdline-tools.zip -d $HOME/android-sdk/cmdline-tools && mv $HOME/android-sdk/cmdline-tools/cmdline-tools $HOME/android-sdk/cmdline-tools/latest && rm -f /tmp/cmdline-tools.zip && yes | $HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=$HOME/android-sdk \"platform-tools\" \"platforms;android-35\" \"build-tools;35.0.0\" && curl -sSL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.24.5-stable.tar.xz -o /tmp/flutter.tar.xz && tar -xf /tmp/flutter.tar.xz -C $HOME && rm -f /tmp/flutter.tar.xz && $HOME/flutter/bin/flutter config --android-sdk $HOME/android-sdk && yes | $HOME/flutter/bin/flutter doctor --android-licenses",
+  "containerEnv": {
+    "ANDROID_HOME": "/home/codespace/android-sdk",
+    "ANDROID_SDK_ROOT": "/home/codespace/android-sdk",
+    "FLUTTER_ROOT": "/home/codespace/flutter",
+    "PATH": "/home/codespace/flutter/bin:/home/codespace/android-sdk/cmdline-tools/latest/bin:/home/codespace/android-sdk/platform-tools:${PATH}"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Dart-Code.dart-code",
+        "Dart-Code.flutter",
+        "fwcd.kotlin"
+      ]
+    }
+  }
+}
