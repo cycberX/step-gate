@@ -1,4 +1,4 @@
-package com.noonshield.app
+package com.stepgate.step_gate
 
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
@@ -18,23 +18,17 @@ import java.util.Locale
 class MainActivity : FlutterActivity() {
     private val CHANNEL = "com.noonshield/control"
 
-    // Always Open: Calling, Texting-only, Music Players & Work Apps
     private val alwaysOpenKeywords = listOf(
-        // Calling & Contacts
         "dialer", "phone", "incallui", "contacts", "truecaller",
-        // Messaging / Texting only
         "whatsapp", "messenger", "orca", "telegram", "signal", "sms", "mms", "messages",
-        // Music Players
         "music", "spotify", "gaana", "jiosaavn", "wynk", "apple.android.music",
         "amazon.mp3", "soundcloud", "audiomack", "player", "poweramp", "vlc",
-        // Work & Productivity (LinkedIn, Excel, Docs, Office, Meetings)
         "linkedin", "excel", "docs", "sheets", "slides", "word", "powerpoint",
         "office", "drive", "dropbox", "notion", "trello", "asana", "jira",
         "gmail", "mail", "outlook", "calendar", "slack", "teams", "zoom", "meet",
         "adobe.reader", "acrobat", "notes", "keep"
     )
 
-    // Blocked at 12:00 PM: Social Media, Video Entertainment & Games
     private val blocked12PmKeywords = listOf(
         "instagram", "facebook", "katana", "twitter", "x.com", "reddit",
         "snapchat", "tiktok", "musically", "threads", "pinterest", "tumblr",
@@ -44,7 +38,6 @@ class MainActivity : FlutterActivity() {
         "minecraft", "valorant", "steam", "epicgames", "ludo", "chess"
     )
 
-    // Core system UI/settings packages that must never be locked out
     private val coreSystemExemptions = listOf(
         "com.android.settings",
         "com.android.systemui",
@@ -125,8 +118,9 @@ class MainActivity : FlutterActivity() {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
-    private fun getTodayUsageMinutesMap(): Map<String, Int> {
-        if (!checkUsageStatsPermission()) return emptyMap()
+    private fun getTodayUsageMinutesMap(): HashMap<String, Int> {
+        val minutesMap = HashMap<String, Int>()
+        if (!checkUsageStatsPermission()) return minutesMap
         val usageStatsManager =
             getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
 
@@ -140,7 +134,6 @@ class MainActivity : FlutterActivity() {
         val endMillis = System.currentTimeMillis()
 
         val aggregated = usageStatsManager.queryAndAggregateUsageStats(startMillis, endMillis)
-        val minutesMap = HashMap<String, Int>()
         for ((pkg, stats) in aggregated) {
             val mins = (stats.totalTimeInForeground / 60000L).toInt()
             minutesMap[pkg] = mins
@@ -148,7 +141,7 @@ class MainActivity : FlutterActivity() {
         return minutesMap
     }
 
-    private fun detectAndClassifyApps(): List> {
+    private fun detectAndClassifyApps() = run {
         val pm = packageManager
         val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
@@ -164,7 +157,7 @@ class MainActivity : FlutterActivity() {
         val usageToday = getTodayUsageMinutesMap()
         val ownPkg = packageName
         val seen = HashSet<String>()
-        val output = mutableListOf>()
+        val output = ArrayList<HashMap<String, Any>>()
 
         for (info in resolveInfos) {
             val pkg = info.activityInfo?.packageName ?: continue
@@ -184,7 +177,7 @@ class MainActivity : FlutterActivity() {
             }
 
             val label = pm.getApplicationLabel(appInfo).toString()
-            val combined = "${label.lowercase(Locale.ROOT)}$lowerPkg"
+            val combined = "${label.lowercase(Locale.ROOT)} $lowerPkg"
             val isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
 
             val isAlwaysOpen = alwaysOpenKeywords.any { combined.contains(it) } ||
@@ -222,17 +215,20 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
-            output.add(
-                mapOf(
-                    "name" to label,
-                    "packageName" to pkg,
-                    "category" to categoryLabel,
-                    "policy" to policy,
-                    "usedMinutesToday" to (usageToday[pkg] ?: 0)
-                )
-            )
+            val row = HashMap<String, Any>()
+            row["name"] = label
+            row["packageName"] = pkg
+            row["category"] = categoryLabel
+            row["policy"] = policy
+            row["usedMinutesToday"] = usageToday[pkg] ?: 0
+            output.add(row)
         }
 
-        return output.sortedBy { it["name"] as String }
+        output.sortWith(Comparator { first, second ->
+            val a = (first["name"] as? String) ?: ""
+            val b = (second["name"] as? String) ?: ""
+            a.compareTo(b, ignoreCase = true)
+        })
+        output
     }
 }

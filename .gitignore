@@ -14,7 +14,7 @@ unlinked.ds
 unlinked_spec.ds
 
 # Android / Gradle
-*.apk
+
 *.ap_
 *.aab
 *.dex
